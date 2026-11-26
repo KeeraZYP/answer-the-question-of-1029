@@ -26,12 +26,28 @@ L2CS-Net 用兩個全連接層**分別**預測 yaw 與 pitch，損失也各自�
 1. **3D 角度損失沒有顯著效果**：C − B 平均 −0.05°（95% CI −0.13 ～ +0.03），fold 層級成對 t 檢定 p = 0.18、Wilcoxon p = 0.42；15 個 fold 中 8 個 C 較好、7 個較差。
 2. **原本預期大角度會改善，結果相反**：依視線偏離正前方的角度把每位測試者的樣本分 4 組，C 只在最小角度組較好（−0.12°，13/15 fold，p = 0.004；4 組比較、Bonferroni 校正後仍 < 0.05），最大角度組沒有差別（+0.00°，p = 0.94）。屬探索性分析。
 3. **yaw 與 pitch 誤差幾乎不相關**：15 人的相關係數介於 −0.07 ～ +0.09（平均 +0.01），資料本身的 yaw、pitch 相關介於 −0.02 ～ +0.04。
-4. **誤差主要來自每位受試者的固定 pitch 偏移**：15 人的 pitch 偏差介於 −5.4° ～ +4.9°，平均 0.0°、標準差 3.1°（9 人偏上、6 人偏下）→ 是個人差異，不是模型共同偏差；yaw 偏差小（平均 +0.24°）。偏差不隨角度在 3° bin 中的位置變化，所以不是官方「bin 對應左邊界」造成。
+4. **誤差主要來自每位受試者的固定 pitch 偏移**：15 人的 pitch 偏差介於 −5.4° ～ +4.9°，平均 0.0°、標準差 3.1°（9 人偏上、6 人偏下）→ 是個人差異，不是模型共同偏差。yaw 偏差看起來很小（平均 +0.24°），但這是資料集翻轉樣本造成的假象：分開翻轉與未翻轉的一半計算，個人 yaw 偏移標準差為 1.93°（見下方「個人校正延伸實驗」）。偏差不隨角度在 3° bin 中的位置變化，所以不是官方「bin 對應左邊界」造成。
 5. **事後校正**：用測試者 9 張影像估計並扣除偏移，15 人平均 4.14° → 3.24°（−22%，13/15 人改善）；30 張影像做斜率 + 截距校正為 3.06°。校正後 C 與 B 仍無差別（−0.02°，p = 0.39）。模型對多數人的 pitch 範圍有壓縮（斜率平均 0.81）。
 
 逐樣本 Wilcoxon 檢定在單一 fold 內幾乎都「顯著」，但方向因 fold、因 epoch 而異；3,000 個樣本來自同一次訓練、彼此不獨立，方法層級的重複單位是 fold。
 
 完整數字：`results/summary.json`（成對比較、依角度分組）、`results/error_structure.json`（偏移、斜率、校正）、`docs/實驗結果整理.md`。
+
+## 個人校正延伸實驗（RQ1–RQ5）
+
+既然誤差主要來自個人偏移，延伸問題是：校正要幾張影像、能不能免標註、會不會隨時間改變、有沒有比扣偏移更好的方法。完整說明見 `docs/個人校正分析_RQ1_RQ3.md`，數字在 `results/calibration/`。所有校正都把每人 3,000 張隨機分兩半，只用 A 半校正、只在 B 半評估，抽 200 次（RQ4 為 50 次）。
+
+**翻轉樣本把 yaw 偏移抵消了。** GazeHub 前處理把每人評估子集中 "right" 樣本（後 1,500 張）的臉部影像水平翻轉、yaw 取負號。個人 yaw 偏移 b 因此在兩半中為 +b 與 −b，整體平均互相抵消：兩半的 yaw 偏移相關係數 r = −0.965，換算回未翻轉座標的個人 yaw 偏移標準差為 1.93°。實際應用不會有翻轉，所以「考慮翻轉」（翻轉的一半把 yaw 偏移取負號再扣）的數字較接近真實情況。
+
+| RQ | 問題 | 主要結果（B，不校正 4.14°） |
+|---|---|---|
+| 1 | 要幾張、看哪裡？ | 偏移校正：5 張 3.38°、9 張 3.24°、30 張 3.13°；考慮翻轉：5 張 2.85°、**9 張 2.73°（−34%，15/15 人改善）**、30 張 2.62°。只用 1 張反而變差。分散在固定目標方向比隨機略好。 |
+| 2 | 偏移跨天穩定嗎？ | 受試者間 pitch 偏移 SD 3.10°，同一人跨天 SD 0.72°。9 張跨天校正 3.30°（當天 3.09°），仍優於不校正（12/15）。只用第一天的影像建檔，套用到之後的日子：3.96° → 3.06°（77% 改善）。 |
+| 3 | 不用標註能不能校正？ | 用 500 張未標註影像的平均預測減去群體平均視線：3.27°，與 9 張有標註相當（p = 0.68）；但只對 pitch 有效，yaw 因每人視線水平分布不同而估不準。 |
+| 4 | 微調全連接層會更好嗎？ | 8 個 fold 全部輸給扣偏移（9 張：4.88° vs 3.09°；30 張：3.47° vs 2.97°）；少量影像下過擬合。 |
+| 5 | 訓練時吸收個人偏移有用嗎？ | 5 個 fold，P（每位訓練受試者一組可學習偏移）與 B 校正前後都無差別（考慮翻轉 9 張：2.73° vs 2.74°，p = 0.70）。 |
+
+結論：誤差主要是每人一組固定的 (yaw, pitch) 偏移；用幾張影像估出這兩個數字扣掉就是最有效的校正，更複雜的做法（微調、訓練時吸收）沒有幫助。
 
 ## 實驗設計
 
@@ -55,8 +71,11 @@ train/run_fold.py                 一個 fold：B → 決定 γ → C；分段�
 kaggle/                           Kaggle 版 notebook（01 前處理；02 各 fold 訓練）
 analysis/analyze.py               B vs C 成對比較、依角度分組、yaw/pitch 誤差相關
 analysis/error_structure.py       偏移、斜率、bin 位置偏差、事後校正
+analysis/calib_*.py               個人校正延伸實驗：RQ1/RQ3（calib_rq）、RQ2（calib_rq2）、翻轉分析（calib_flip）
 results/runs/                     15 個 fold 的 hist.json 與最後 3 epoch 逐樣本預測
 results/*.json                    分析輸出
+results/calibration/              RQ1–RQ5 的結果 JSON 與圖
+kaggle/calibration/               RQ2、RQ4、RQ5 的 Kaggle notebook；preds_meanlast3.npz（B、C 最後 3 epoch 平均預測）
 docs/                             結果整理
 ```
 
@@ -100,6 +119,14 @@ python analysis/error_structure.py
 2. `kaggle/02_train_foldXX.ipynb`：Accelerator GPU T4 x2、Internet On，Add Input 選 01 的輸出；約 6 小時。
 3. 下載 Output 中的 `*_hist.json` 與 `*_pred_ep*.csv`，放進 `results/runs/`。
 
+個人校正延伸實驗：
+
+```bash
+python analysis/calib_rq.py results/runs results/calibration    # RQ1、RQ3（只需逐樣本預測）
+```
+
+RQ2 需要標籤檔的拍攝日（`Origin` 欄位）與 `WhichEye`，在 Kaggle 執行 `kaggle/calibration/rq2_stability.ipynb`（Input：01 的輸出 + 上傳 `preds_meanlast3.npz` 的資料集）。RQ4 的 `rq4_finetune_fc.ipynb` 需要各 fold 的 B checkpoint（GPU）。RQ5 的 `rq5_foldXX.ipynb` 為訓練（GPU T4 x2，約 3 小時／fold），`rq5_analysis.ipynb` 合併 P 與 B 的預測（CPU）。
+
 ## 復現時發現的官方程式碼問題
 
 1. `train.py` MPIIGaze 分支呼叫 `Mpiigaze(..., True, fold)`，fold 被傳到 `angle` 參數位置，真正的 fold 恆為 0（組員也獨立發現）。本實驗不使用官方 train.py。
@@ -115,6 +142,7 @@ python analysis/error_structure.py
 - 單一 seed、12 epoch；γ 未調參。B、C 各訓練一次，無法區分單一受試者上的差異是方法效果還是訓練隨機性。
 - MPIIFaceGaze 視線多在 25° 以內；大角度下 yaw–pitch 耦合可能較明顯，但官方 Gaze360 網站無法存取，未驗證。
 - 校正分析是在既有預測上的事後分析，不是訓練方法；偏移來源（kappa 角、眼睛外觀、標註誤差）未區分。
+- 延伸實驗：無標註校正受益於 MPIIFaceGaze 所有人都看同一種螢幕；RQ2 無法拆開「時間」與「每天拍攝情境」的影響；RQ4 微調設定與 RQ5 偏移學習率未調參，RQ5 只有 5 個 fold，且其 yaw 偏移未考慮翻轉。
 
 ## 參考資料
 

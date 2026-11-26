@@ -1,0 +1,120 @@
+{
+ "folds": [
+  0,
+  3,
+  7,
+  11,
+  14
+ ],
+ "summary": {
+  "none": [
+   4.282,
+   4.271,
+   0.925
+  ],
+  "off_k5": [
+   3.655,
+   3.656,
+   0.983
+  ],
+  "off_k9": [
+   3.521,
+   3.516,
+   0.93
+  ],
+  "off_k30": [
+   3.414,
+   3.398,
+   0.749
+  ],
+  "flip_k5": [
+   2.854,
+   2.847,
+   0.863
+  ],
+  "flip_k9": [
+   2.742,
+   2.726,
+   0.703
+  ],
+  "flip_k30": [
+   2.634,
+   2.605,
+   0.489
+  ],
+  "oracle": [
+   3.365,
+   3.346,
+   0.696
+  ],
+  "oracle_flip": [
+   2.581,
+   2.555,
+   0.559
+  ],
+  "pitch_bias": [
+   -1.902,
+   -1.727,
+   0.397
+  ],
+  "yaw_bias_unflipped": [
+   -1.918,
+   -1.911,
+   0.87
+  ],
+  "spread_pitch": [
+   2.106,
+   2.126,
+   0.502
+  ],
+  "spread_yaw": [
+   2.264,
+   2.238,
+   0.62
+  ]
+ },
+ "P_better_n": {
+  "none": 2,
+  "off_k5": 2,
+  "off_k9": 3,
+  "off_k30": 3,
+  "flip_k5": 3,
+  "flip_k9": 3,
+  "flip_k30": 3
+ },
+ "learned_offsets_sd_train_subjects": {
+  "fold00": [
+   0.8,
+   1.95
+  ],
+  "fold03": [
+   1.01,
+   2.02
+  ],
+  "fold07": [
+   0.91,
+   2.16
+  ],
+  "fold11": [
+   1.01,
+   1.95
+  ]
+ },
+ "last3_error_avg": {
+  "P": [
+   2.608,
+   3.18,
+   4.817,
+   4.973,
+   6.036
+  ],
+  "B": [
+   2.831,
+   2.998,
+   4.696,
+   5.291,
+   5.862
+  ]
+ },
+ "note": "summary values: [B, P, paired t p]; errors use predictions averaged over epochs 10-12 (B mean-pred convention), 200 draws, half A calibration / half B evaluation; flip = yaw offset sign-flipped for GazeHub right (flipped) samples"
+}

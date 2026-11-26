@@ -1,0 +1,235 @@
+{
+ "folds": [
+  {
+   "fold": 1,
+   "k5": {
+    "none": 4.3726,
+    "offset": 3.1945,
+    "finetune_fc": 5.6642
+   },
+   "k9": {
+    "none": 4.3787,
+    "offset": 3.0592,
+    "finetune_fc": 4.2019
+   },
+   "k15": {
+    "none": 4.3644,
+    "offset": 2.999,
+    "finetune_fc": 3.8786
+   },
+   "k30": {
+    "none": 4.3847,
+    "offset": 2.9642,
+    "finetune_fc": 3.3319
+   }
+  },
+  {
+   "fold": 2,
+   "k5": {
+    "none": 5.9986,
+    "offset": 2.4022,
+    "finetune_fc": 6.2272
+   },
+   "k9": {
+    "none": 6.0014,
+    "offset": 2.2073,
+    "finetune_fc": 4.4419
+   },
+   "k15": {
+    "none": 6.0049,
+    "offset": 2.1392,
+    "finetune_fc": 3.489
+   },
+   "k30": {
+    "none": 5.9943,
+    "offset": 2.1056,
+    "finetune_fc": 2.6498
+   }
+  },
+  {
+   "fold": 3,
+   "k5": {
+    "none": 3.0438,
+    "offset": 2.8661,
+    "finetune_fc": 5.7541
+   },
+   "k9": {
+    "none": 3.0405,
+    "offset": 2.7785,
+    "finetune_fc": 4.2214
+   },
+   "k15": {
+    "none": 3.0443,
+    "offset": 2.7085,
+    "finetune_fc": 3.2441
+   },
+   "k30": {
+    "none": 3.0493,
+    "offset": 2.6675,
+    "finetune_fc": 2.7592
+   }
+  },
+  {
+   "fold": 4,
+   "k5": {
+    "none": 2.7122,
+    "offset": 2.8759,
+    "finetune_fc": 7.1541
+   },
+   "k9": {
+    "none": 2.7157,
+    "offset": 2.7775,
+    "finetune_fc": 4.8474
+   },
+   "k15": {
+    "none": 2.7107,
+    "offset": 2.7018,
+    "finetune_fc": 4.1487
+   },
+   "k30": {
+    "none": 2.7085,
+    "offset": 2.6688,
+    "finetune_fc": 3.4144
+   }
+  },
+  {
+   "fold": 5,
+   "k5": {
+    "none": 3.6979,
+    "offset": 3.9537,
+    "finetune_fc": 7.8051
+   },
+   "k9": {
+    "none": 3.7036,
+    "offset": 3.7962,
+    "finetune_fc": 5.6963
+   },
+   "k15": {
+    "none": 3.6973,
+    "offset": 3.7513,
+    "finetune_fc": 5.2721
+   },
+   "k30": {
+    "none": 3.699,
+    "offset": 3.7177,
+    "finetune_fc": 4.5567
+   }
+  },
+  {
+   "fold": 8,
+   "k5": {
+    "none": 3.9405,
+    "offset": 4.212,
+    "finetune_fc": 7.859
+   },
+   "k9": {
+    "none": 3.9287,
+    "offset": 4.1068,
+    "finetune_fc": 6.4445
+   },
+   "k15": {
+    "none": 3.9307,
+    "offset": 3.9841,
+    "finetune_fc": 5.2531
+   },
+   "k30": {
+    "none": 3.9249,
+    "offset": 3.8948,
+    "finetune_fc": 4.6214
+   }
+  },
+  {
+   "fold": 10,
+   "k5": {
+    "none": 5.2419,
+    "offset": 2.9025,
+    "finetune_fc": 5.6165
+   },
+   "k9": {
+    "none": 5.2462,
+    "offset": 2.817,
+    "finetune_fc": 4.3921
+   },
+   "k15": {
+    "none": 5.2513,
+    "offset": 2.7358,
+    "finetune_fc": 3.2312
+   },
+   "k30": {
+    "none": 5.2408,
+    "offset": 2.6921,
+    "finetune_fc": 2.8779
+   }
+  },
+  {
+   "fold": 11,
+   "k5": {
+    "none": 5.3929,
+    "offset": 3.2651,
+    "finetune_fc": 5.5262
+   },
+   "k9": {
+    "none": 5.398,
+    "offset": 3.136,
+    "finetune_fc": 4.7595
+   },
+   "k15": {
+    "none": 5.4,
+    "offset": 3.0574,
+    "finetune_fc": 4.0985
+   },
+   "k30": {
+    "none": 5.3915,
+    "offset": 3.0055,
+    "finetune_fc": 3.5475
+   }
+  }
+ ],
+ "settings": {
+  "draws": 50,
+  "steps": 50,
+  "lr": 0.0001,
+  "ks": [
+   5,
+   9,
+   15,
+   30
+  ],
+  "checkpoint": "B final epoch (12)",
+  "protocol": "half A calibration pool / half B evaluation"
+ },
+ "summary": {
+  "k5": {
+   "none": 4.3,
+   "offset": 3.209,
+   "finetune_fc": 6.451,
+   "ft_better_than_offset_n": 0,
+   "ft_better_than_none_n": 0,
+   "wilcoxon_ft_vs_offset_p": 0.0078
+  },
+  "k9": {
+   "none": 4.302,
+   "offset": 3.085,
+   "finetune_fc": 4.876,
+   "ft_better_than_offset_n": 0,
+   "ft_better_than_none_n": 4,
+   "wilcoxon_ft_vs_offset_p": 0.0078
+  },
+  "k15": {
+   "none": 4.3,
+   "offset": 3.01,
+   "finetune_fc": 4.077,
+   "ft_better_than_offset_n": 0,
+   "ft_better_than_none_n": 4,
+   "wilcoxon_ft_vs_offset_p": 0.0078
+  },
+  "k30": {
+   "none": 4.299,
+   "offset": 2.965,
+   "finetune_fc": 3.47,
+   "ft_better_than_offset_n": 0,
+   "ft_better_than_none_n": 5,
+   "wilcoxon_ft_vs_offset_p": 0.0078
+  }
+ }
+}
