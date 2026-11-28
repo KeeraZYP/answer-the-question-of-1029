@@ -33,7 +33,7 @@ L2CS-Net 用兩個全連接層**分別**預測 yaw 與 pitch，損失也各自�
 
 完整數字：`results/summary.json`（成對比較、依角度分組）、`results/error_structure.json`（偏移、斜率、校正）、`docs/實驗結果整理.md`。
 
-## 個人校正延伸實驗（RQ1–RQ5）
+## 個人校正延伸實驗（RQ1–RQ6）
 
 既然誤差主要來自個人偏移，延伸問題是：校正要幾張影像、能不能免標註、會不會隨時間改變、有沒有比扣偏移更好的方法。完整說明見 `docs/個人校正分析_RQ1_RQ3.md`，數字在 `results/calibration/`。所有校正都把每人 3,000 張隨機分兩半，只用 A 半校正、只在 B 半評估，抽 200 次（RQ4 為 50 次）。
 
@@ -46,8 +46,9 @@ L2CS-Net 用兩個全連接層**分別**預測 yaw 與 pitch，損失也各自�
 | 3 | 不用標註能不能校正？ | 用 500 張未標註影像的平均預測減去群體平均視線：3.27°，與 9 張有標註相當（p = 0.68）；但只對 pitch 有效，yaw 因每人視線水平分布不同而估不準。 |
 | 4 | 微調全連接層會更好嗎？ | 8 個 fold 全部輸給扣偏移（9 張：4.88° vs 3.09°；30 張：3.47° vs 2.97°）；少量影像下過擬合。 |
 | 5 | 訓練時吸收個人偏移有用嗎？ | 5 個 fold，P（每位訓練受試者一組可學習偏移）與 B 校正前後都無差別（考慮翻轉 9 張：2.73° vs 2.74°，p = 0.70）。 |
+| 6 | 換資料集（RT-GENE）結論相同嗎？ | 3-fold、15 個 session（排除 2 個標籤可疑的 session）：不校正 7.74°，9 張 **6.05°（−22%，13/15）**，1 張仍變差。沒有翻轉時 yaw 偏移 SD 3.14°、pitch 5.11° → 證實 MPII 上 yaw 偏移小是翻轉造成。同一人換一次錄製沿用偏移：9.84° → 7.25°（4/4）；時間序校正（前段校正、後段評估）−17%，偏移在 session 內會漂移；無標註校正無效。見 `docs/個人校正分析_RQ6_RT-GENE.md`。 |
 
-結論：誤差主要是每人一組固定的 (yaw, pitch) 偏移；用幾張影像估出這兩個數字扣掉就是最有效的校正，更複雜的做法（微調、訓練時吸收）沒有幫助。
+結論：誤差主要是每人一組固定的 (yaw, pitch) 偏移；用幾張影像估出這兩個數字扣掉就是最有效的校正，更複雜的做法（微調、訓練時吸收）沒有幫助。這個結論在第二個資料集（RT-GENE）上重現。
 
 ## 實驗設計
 
@@ -76,6 +77,9 @@ results/runs/                     15 個 fold 的 hist.json 與最後 3 epoch �
 results/*.json                    分析輸出
 results/calibration/              RQ1–RQ5 的結果 JSON 與圖
 kaggle/calibration/               RQ2、RQ4、RQ5 的 Kaggle notebook；preds_meanlast3.npz（B、C 最後 3 epoch 平均預測）
+kaggle/rtgene/                    RT-GENE：前處理、3-fold 訓練、校正分析 notebook
+analysis/rtgene/                  RT-GENE 的 Python 程式（同 notebook 內容）
+results/rtgene/                   RT-GENE 校正分析結果摘要
 docs/                             結果整理
 ```
 

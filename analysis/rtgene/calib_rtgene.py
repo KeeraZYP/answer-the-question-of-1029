@@ -95,7 +95,43 @@ for a, b in ((2, 14), (14, 2), (5, 15), (15, 5)):
             "calib_own_session_oracle": float(ang(db["py"] - own[0], db["pp"] - own[1], db["gy"], db["gp"]).mean()),
             "offset_src": [float(dy), float(dp)], "offset_dst": [float(own[0]), float(own[1])]}
 out["cross_session"] = cross
+
+# ---- 5. 診斷：中位數、誤差 vs 視線角度、偏差在 session 內隨時間的漂移 ----
+diag = {}
+bins = [0, 10, 20, 30, 45]
+for s in sids:
+    d = S[s]; e = ang(d["py"], d["pp"], d["gy"], d["gp"]); mag = np.hypot(d["gy"], d["gp"])
+    ry, rp = d["py"] - d["gy"], d["pp"] - d["gp"]
+    ch = np.array_split(np.arange(len(e)), 10)
+    diag[s] = {"median": float(np.median(e)), "p90": float(np.percentile(e, 90)),
+               "err_by_gaze_mag": {f"{a}-{b}": [float(e[(mag >= a) & (mag < b)].mean()) if ((mag >= a) & (mag < b)).any() else None,
+                                                  int(((mag >= a) & (mag < b)).sum())] for a, b in zip(bins[:-1], bins[1:])},
+               "gt_std": [float(d["gy"].std()), float(d["gp"].std())], "pred_std": [float(d["py"].std()), float(d["pp"].std())],
+               "corr_pred_gt": [float(np.corrcoef(d["py"], d["gy"])[0, 1]), float(np.corrcoef(d["pp"], d["gp"])[0, 1])],
+               "offset_drift_sd_10chunks": [float(np.std([ry[c].mean() for c in ch])), float(np.std([rp[c].mean() for c in ch]))]}
+out["diagnostics"] = diag
+out["summary"]["median_of_session_medians"] = float(np.median([diag[s]["median"] for s in sids]))
+out["summary"]["mean_offset_drift_sd"] = {"yaw": float(np.mean([diag[s]["offset_drift_sd_10chunks"][0] for s in sids])),
+                                          "pitch": float(np.mean([diag[s]["offset_drift_sd_10chunks"][1] for s in sids]))}
+
+# ---- 6. 敏感度分析：排除標籤可疑的 session（預測與真值的 yaw 或 pitch 相關 < 0.5） ----
+bad = [s for s in sids if min(diag[s]["corr_pred_gt"]) < 0.5]
+good = [i for i, s in enumerate(sids) if s not in bad]
+clean = {"excluded": bad, "n": len(good),
+         "uncal_mean": float(np.mean([out["sessions"][sids[i]]["uncal"] for i in good])),
+         "offset_sd": {"yaw": float(np.std([out["sessions"][sids[i]]["offset_yaw"] for i in good], ddof=1)),
+                       "pitch": float(np.std([out["sessions"][sids[i]]["offset_pitch"] for i in good], ddof=1))},
+         "mean_offset_drift_sd": {"yaw": float(np.mean([diag[sids[i]]["offset_drift_sd_10chunks"][0] for i in good])),
+                                  "pitch": float(np.mean([diag[sids[i]]["offset_drift_sd_10chunks"][1] for i in good]))}}
+for proto in ("random", "temporal"):
+    base = [res[f"uncal_{proto}"][i] for i in good]
+    clean[f"calib_{proto}"] = {"uncal": float(np.mean(base)), **{f"k{k}": summ(base, [res[proto][k][i] for i in good]) for k in KS}}
+base = [out["sessions"][sids[i]]["uncal"] for i in good]
+clean["labelfree_both"] = summ(base, [lf[i]["both"] for i in good])
+out["summary_clean"] = clean
+print("CLEAN", json.dumps(clean))
 json.dump(out, open(f"{WORK}/rtgene_calibration.json", "w"), indent=1)
 print(json.dumps(out["summary"], indent=1)); print(json.dumps(cross, indent=1))
 for s in sids:
-    v = out["sessions"][s]; print(s, f'{v["uncal"]:.2f}  off y {v["offset_yaw"]:+.2f} p {v["offset_pitch"]:+.2f}')
+    v = out["sessions"][s]; g = out["diagnostics"][s]
+    print(s, f'{v["uncal"]:.2f} med {g["median"]:.2f}  off y {v["offset_yaw"]:+.2f} p {v["offset_pitch"]:+.2f}  r {g["corr_pred_gt"][0]:.2f}/{g["corr_pred_gt"][1]:.2f}  drift {g["offset_drift_sd_10chunks"][0]:.2f}/{g["offset_drift_sd_10chunks"][1]:.2f}  bymag', {k: (round(x[0],1) if x[0] else None, x[1]) for k, x in g["err_by_gaze_mag"].items()})
