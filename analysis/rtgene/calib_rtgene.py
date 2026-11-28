@@ -189,6 +189,32 @@ def boot(idx_pool):
 out["bootstrap"] = {"clean": boot(good) if len(good) > 2 else None, "all": boot(list(range(len(sids))))}
 # MPII 對照值：yaw 偏移 SD 1.93°（還原翻轉後）、0.28°（混算）；檢查 RT-GENE 的 CI 是否涵蓋
 print("BOOT", json.dumps(out["bootstrap"]))
+
+# ---- 9. 斜率＋偏移校正（每軸線性 真值 = a·預測 + b，與 MPII 的 calib_rq.py 相同；對照只扣偏移） ----
+def calib_slope(d, A, Bh, k):
+    errs = []
+    for _ in range(DRAWS):
+        c = rng.choice(A, min(k, len(A)), replace=False)
+        ay = np.polyfit(d["py"][c], d["gy"][c], 1); ap = np.polyfit(d["pp"][c], d["gp"][c], 1)   # 與 MPII 相同：真值 = a·預測 + b
+        errs.append(ang(ay[0] * d["py"][Bh] + ay[1], ap[0] * d["pp"][Bh] + ap[1], d["gy"][Bh], d["gp"][Bh]).mean())
+    return float(np.mean(errs))
+SK = [9, 30, 100]; slope_res = {k: [] for k in SK}; slope_full = []
+for s in sids:
+    d = S[s]; n = len(d["gy"]); perm = np.random.default_rng(s).permutation(n); A, Bh = perm[: n // 2], perm[n // 2:]
+    for k in SK: slope_res[k].append(calib_slope(d, A, Bh, k))
+    ay = np.polyfit(d["gy"], d["py"], 1); ap = np.polyfit(d["gp"], d["pp"], 1); slope_full.append([float(ay[0]), float(ap[0])])
+def slope_summary(idx):
+    o = {}
+    for k in SK:
+        off = [res["random"][k][i] for i in idx] if k in res["random"] else None
+        sl = [slope_res[k][i] for i in idx]
+        o[f"k{k}"] = {"offset": float(np.mean(off)) if off else None, "slope_offset": float(np.mean(sl)),
+                      "slope_better": int((np.array(sl) < np.array(off)).sum()) if off else None, "of": len(idx),
+                      "p": (lambda a, b: (float(wilcoxon(a, b).pvalue) if a else None))(sl, off) if off else None}
+    sf = np.array([slope_full[i] for i in idx]); o["fitted_slope_mean"] = sf.mean(0).round(3).tolist(); o["fitted_slope_sd"] = sf.std(0).round(3).tolist()
+    return o
+out["slope_calib"] = {"clean": slope_summary(good), "all": slope_summary(list(range(len(sids))))}
+print("SLOPE", json.dumps(out["slope_calib"]))
 json.dump(out, open(f"{WORK}/rtgene_calibration.json", "w"), indent=1)
 print(json.dumps(out["summary"], indent=1)); print(json.dumps(cross, indent=1))
 for s in sids:

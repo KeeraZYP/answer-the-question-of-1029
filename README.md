@@ -47,6 +47,7 @@ L2CS-Net 用兩個全連接層**分別**預測 yaw 與 pitch，損失也各自�
 | 4 | 微調全連接層會更好嗎？ | 8 個 fold 全部輸給扣偏移（9 張：4.88° vs 3.09°；30 張：3.47° vs 2.97°）；少量影像下過擬合。 |
 | 5 | 訓練時吸收個人偏移有用嗎？ | 5 個 fold，P（每位訓練受試者一組可學習偏移）與 B 校正前後都無差別（考慮翻轉 9 張：2.73° vs 2.74°，p = 0.70）。 |
 | 6 | 換資料集（RT-GENE）結論相同嗎？ | 3-fold、15 個 session（排除 2 個標籤可疑的 session）：不校正 7.74°，9 張 **6.05°（−22%，13/15）**，1 張仍變差。沒有翻轉時 yaw/pitch 偏移 SD 比值 0.61（95% CI 0.39–0.91），與 MPII 還原翻轉後的 0.62 一致，混算的 0.09 遠在 CI 外 → 證實 MPII 上 yaw 偏移小是翻轉造成。同一人換一次錄製沿用偏移：9.84° → 7.25°（4/4）；時間序校正（前段校正、後段評估）−17%，偏移在 session 內會漂移；無標註校正無效。見 `docs/個人校正分析_RQ6_RT-GENE.md`。 |
+| 7 | 訓練與使用的資料集不同時？ | RT-GENE 模型 → MPII：12.37° → 9 張 8.07°（−35%，14/15）；MPII 模型 → RT-GENE：12.67° → 10.26°（−19%）。大部分是場景造成的共同偏差（如 pitch +9.2°），校正後仍不及同資料集訓練。 |
 
 結論：誤差主要是每人一組固定的 (yaw, pitch) 偏移；用幾張影像估出這兩個數字扣掉就是最有效的校正，更複雜的做法（微調、訓練時吸收）沒有幫助。這個結論在第二個資料集（RT-GENE）上重現。
 
@@ -80,7 +81,8 @@ kaggle/calibration/               RQ2、RQ4、RQ5 的 Kaggle notebook；preds_me
 kaggle/rtgene/                    RT-GENE：前處理、3-fold 訓練、校正分析 notebook
 analysis/rtgene/                  RT-GENE 的 Python 程式（同 notebook 內容）
 results/rtgene/                   RT-GENE 校正分析結果摘要
-docs/                             結果整理
+figures/calibration_curves_mpii_rtgene.png, figures/yaw_pitch_offset_ratio.png   兩個資料集的校正曲線、yaw/pitch 偏移比值
+docs/                             結果整理（含 1127 講稿修正版、1204 個人校正投影片講稿）
 ```
 
 ## 如何執行
