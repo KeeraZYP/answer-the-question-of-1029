@@ -23,7 +23,7 @@ for fold in range(3):
     sess, ts = ti[P[0][:, 0].astype(int), 1].astype(int), ti[P[0][:, 0].astype(int), 3]
     for s in np.unique(sess):
         k = sess == s; o = np.argsort(ts[k])
-        S[int(s)] = dict(fold=fold, gy=gy[k][o], gp=gp[k][o], py=py[k][o], pp=pp[k][o],
+        S[int(s)] = dict(fold=fold, gy=gy[k][o], gp=gp[k][o], py=py[k][o], pp=pp[k][o], ts=ts[k][o],
                          per_epoch=[float(ang(p[k, 3], p[k, 4], p[k, 1], p[k, 2]).mean()) for p in P])
 sids = sorted(S); print("sessions", sids)
 out = {"sessions": {}, "summary": {}}
@@ -130,6 +130,65 @@ base = [out["sessions"][sids[i]]["uncal"] for i in good]
 clean["labelfree_both"] = summ(base, [lf[i]["both"] for i in good])
 out["summary_clean"] = clean
 print("CLEAN", json.dumps(clean))
+
+# ---- 7. s001/s003 是否為時間不同步？把標籤在時間上平移 τ，找預測與標籤相關最高的 τ ----
+def lag_scan(d, taus):
+    ts = d["ts"]; r = []
+    for tau in taus:
+        gy = np.interp(ts + tau, ts, d["gy"]); gp = np.interp(ts + tau, ts, d["gp"])
+        ok = (ts + tau >= ts[0]) & (ts + tau <= ts[-1])
+        if ok.sum() < 0.5 * len(ts): r.append((np.nan, np.nan)); continue
+        r.append((float(np.corrcoef(d["py"][ok], gy[ok])[0, 1]), float(np.corrcoef(d["pp"][ok], gp[ok])[0, 1])))
+    return np.array(r)
+taus = np.round(np.arange(-30, 30.01, 0.1), 2)
+def best(m):
+    return int(np.nanargmax(m)) if np.isfinite(m).any() else len(m) // 2
+lag = {}
+for s in sids:
+    d = S[s]; r = lag_scan(d, taus); m = r.mean(1); b = best(m)
+    entry = {"r_at_0": r[len(taus) // 2].round(3).tolist(), "best_tau_s": float(taus[b]), "r_at_best": r[b].round(3).tolist(),
+             "duration_s": float(d["ts"][-1] - d["ts"][0]),
+             "r_swap_axes": [float(np.corrcoef(d["py"], d["gp"])[0, 1]), float(np.corrcoef(d["pp"], d["gy"])[0, 1])]}
+    if s in bad:
+        # 分段（每 1/4）各自找最佳 τ：若是固定延遲，各段的 τ 應該一致
+        q = np.array_split(np.arange(len(d["ts"])), 4); seg = []
+        for c in q:
+            dd = {k: (v[c] if isinstance(v, np.ndarray) else v) for k, v in d.items()}
+            rr = lag_scan(dd, taus); bb = best(rr.mean(1)); seg.append([float(taus[bb]), rr[bb].round(3).tolist()])
+        entry["per_quarter_best"] = seg
+        # 以最佳 τ 重新對齊後的誤差與 9 張校正（時間序）
+        gy = np.interp(d["ts"] + taus[b], d["ts"], d["gy"]); gp = np.interp(d["ts"] + taus[b], d["ts"], d["gp"])
+        e = ang(d["py"], d["pp"], gy, gp); entry["uncal_realigned"] = float(e.mean())
+        ry, rp = (d["py"] - gy).mean(), (d["pp"] - gp).mean()
+        entry["oracle_offset_realigned"] = float(ang(d["py"] - ry, d["pp"] - rp, gy, gp).mean())
+    lag[s] = entry
+out["lag_scan"] = lag
+print("LAG", json.dumps({s: {k: v for k, v in lag[s].items()} for s in sids}))
+
+# ---- 8. Bootstrap 95% 信賴區間（對 session 重抽樣 10,000 次） ----
+B = 10000; brng = np.random.default_rng(7)
+def boot(idx_pool):
+    oyv = np.array([out["sessions"][sids[i]]["offset_yaw"] for i in idx_pool]); opv = np.array([out["sessions"][sids[i]]["offset_pitch"] for i in idx_pool])
+    u_r = np.array([res["uncal_random"][i] for i in idx_pool]); k9_r = np.array([res["random"][9][i] for i in idx_pool])
+    u_t = np.array([res["uncal_temporal"][i] for i in idx_pool]); k9_t = np.array([res["temporal"][9][i] for i in idx_pool])
+    u_l = np.array([out["sessions"][sids[i]]["uncal"] for i in idx_pool]); l_b = np.array([lf[i]["both"] for i in idx_pool])
+    stats = {"sd_yaw": [], "sd_pitch": [], "sd_ratio_yaw_over_pitch": [], "k9_random_pct": [], "k9_temporal_pct": [], "labelfree_pct": [], "k9_random_minus_temporal_pct": []}
+    n = len(idx_pool)
+    for _ in range(B):
+        j = brng.integers(0, n, n)
+        sy, sp = oyv[j].std(ddof=1), opv[j].std(ddof=1)
+        a = (k9_r[j].mean() / u_r[j].mean() - 1) * 100; t = (k9_t[j].mean() / u_t[j].mean() - 1) * 100
+        stats["sd_yaw"].append(sy); stats["sd_pitch"].append(sp); stats["sd_ratio_yaw_over_pitch"].append(sy / sp)
+        stats["k9_random_pct"].append(a); stats["k9_temporal_pct"].append(t); stats["k9_random_minus_temporal_pct"].append(a - t)
+        stats["labelfree_pct"].append((l_b[j].mean() / u_l[j].mean() - 1) * 100)
+    point = {"sd_yaw": oyv.std(ddof=1), "sd_pitch": opv.std(ddof=1), "sd_ratio_yaw_over_pitch": oyv.std(ddof=1) / opv.std(ddof=1),
+             "k9_random_pct": (k9_r.mean() / u_r.mean() - 1) * 100, "k9_temporal_pct": (k9_t.mean() / u_t.mean() - 1) * 100,
+             "labelfree_pct": (l_b.mean() / u_l.mean() - 1) * 100}
+    point["k9_random_minus_temporal_pct"] = point["k9_random_pct"] - point["k9_temporal_pct"]
+    return {k: {"point": float(point[k]), "ci95": [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]} for k, v in stats.items()}
+out["bootstrap"] = {"clean": boot(good) if len(good) > 2 else None, "all": boot(list(range(len(sids))))}
+# MPII 對照值：yaw 偏移 SD 1.93°（還原翻轉後）、0.28°（混算）；檢查 RT-GENE 的 CI 是否涵蓋
+print("BOOT", json.dumps(out["bootstrap"]))
 json.dump(out, open(f"{WORK}/rtgene_calibration.json", "w"), indent=1)
 print(json.dumps(out["summary"], indent=1)); print(json.dumps(cross, indent=1))
 for s in sids:

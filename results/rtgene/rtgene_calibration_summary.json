@@ -1,15 +1,272 @@
 {
  "note": "Transcribed from the rtgene-calib Kaggle log (full JSON is the notebook output rtgene_calibration.json). Errors in degrees, mean over sessions of last-3-epoch-averaged predictions.",
- "label_axes": {"yaw": "gaze0", "pitch": "gaze1", "basis": "gaze0 SD 14.5 vs gaze1 SD 9.9 deg over 114,558 frames"},
- "fold_last3_test_error": {"fold0": 13.935, "fold1": 12.825, "fold2": 8.837},
- "all17": {"offset_sd": {"yaw": 3.93, "pitch": 4.90}, "uncal": 9.85,
-   "random": {"k1": 11.37, "k5": 8.82, "k9": 8.46, "k30": 8.12, "k100": 8.02, "k9_improved": "13/17", "k9_p": 0.0038},
-   "temporal": {"uncal": 10.45, "k9": 9.49, "k100": 9.25}, "labelfree": 9.68},
- "clean15_excluding_s001_s003": {"criterion": "min(corr(pred,gt) yaw/pitch) < 0.5", "uncal": 7.74, "offset_sd": {"yaw": 3.14, "pitch": 5.11},
-   "within_session_drift_sd": {"yaw": 2.25, "pitch": 2.22},
-   "random": {"k1": [8.20, "4/15", 0.33], "k5": [6.31, "12/15", 0.0043], "k9": [6.05, "13/15", 0.00043], "k30": [5.80, "14/15", 0.00012], "k100": [5.72, "15/15", 0.00006]},
-   "temporal": {"uncal": 7.97, "k5": [6.79, "10/15", 0.030], "k9": [6.62, "11/15", 0.018], "k30": [6.46, "11/15", 0.010], "k100": [6.40, "12/15", 0.0054]},
-   "labelfree_both": [7.61, "9/15", 0.68]},
- "suspect_sessions": {"s001": {"uncal": 25.95, "corr_yaw": -0.25, "drift_yaw": 17.59}, "s003": {"uncal": 25.50, "corr_yaw": -0.26, "drift_yaw": 13.99}},
- "cross_session": {"s002->s014": [11.46, 7.91, 6.45], "s014->s002": [9.08, 7.04, 5.52], "s005->s015": [8.26, 5.77, 5.10], "s015->s005": [10.56, 8.27, 7.69], "columns": ["uncal", "other_session_offset", "own_session_oracle"]}
+ "label_axes": {
+  "yaw": "gaze0",
+  "pitch": "gaze1",
+  "basis": "gaze0 SD 14.5 vs gaze1 SD 9.9 deg over 114,558 frames"
+ },
+ "fold_last3_test_error": {
+  "fold0": 13.935,
+  "fold1": 12.825,
+  "fold2": 8.837
+ },
+ "all17": {
+  "offset_sd": {
+   "yaw": 3.93,
+   "pitch": 4.9
+  },
+  "uncal": 9.85,
+  "random": {
+   "k1": 11.37,
+   "k5": 8.82,
+   "k9": 8.46,
+   "k30": 8.12,
+   "k100": 8.02,
+   "k9_improved": "13/17",
+   "k9_p": 0.0038
+  },
+  "temporal": {
+   "uncal": 10.45,
+   "k9": 9.49,
+   "k100": 9.25
+  },
+  "labelfree": 9.68
+ },
+ "clean15_excluding_s001_s003": {
+  "criterion": "min(corr(pred,gt) yaw/pitch) < 0.5",
+  "uncal": 7.74,
+  "offset_sd": {
+   "yaw": 3.14,
+   "pitch": 5.11
+  },
+  "within_session_drift_sd": {
+   "yaw": 2.25,
+   "pitch": 2.22
+  },
+  "random": {
+   "k1": [
+    8.2,
+    "4/15",
+    0.33
+   ],
+   "k5": [
+    6.31,
+    "12/15",
+    0.0043
+   ],
+   "k9": [
+    6.05,
+    "13/15",
+    0.00043
+   ],
+   "k30": [
+    5.8,
+    "14/15",
+    0.00012
+   ],
+   "k100": [
+    5.72,
+    "15/15",
+    6e-05
+   ]
+  },
+  "temporal": {
+   "uncal": 7.97,
+   "k5": [
+    6.79,
+    "10/15",
+    0.03
+   ],
+   "k9": [
+    6.62,
+    "11/15",
+    0.018
+   ],
+   "k30": [
+    6.46,
+    "11/15",
+    0.01
+   ],
+   "k100": [
+    6.4,
+    "12/15",
+    0.0054
+   ]
+  },
+  "labelfree_both": [
+   7.61,
+   "9/15",
+   0.68
+  ]
+ },
+ "suspect_sessions": {
+  "s001": {
+   "uncal": 25.95,
+   "corr_yaw": -0.25,
+   "drift_yaw": 17.59
+  },
+  "s003": {
+   "uncal": 25.5,
+   "corr_yaw": -0.26,
+   "drift_yaw": 13.99
+  }
+ },
+ "cross_session": {
+  "s002->s014": [
+   11.46,
+   7.91,
+   6.45
+  ],
+  "s014->s002": [
+   9.08,
+   7.04,
+   5.52
+  ],
+  "s005->s015": [
+   8.26,
+   5.77,
+   5.1
+  ],
+  "s015->s005": [
+   10.56,
+   8.27,
+   7.69
+  ],
+  "columns": [
+   "uncal",
+   "other_session_offset",
+   "own_session_oracle"
+  ]
+ },
+ "bootstrap_clean15_ci95": {
+  "sd_yaw": [
+   3.14,
+   [
+    2.05,
+    3.97
+   ]
+  ],
+  "sd_pitch": [
+   5.11,
+   [
+    3.52,
+    6.18
+   ]
+  ],
+  "ratio_yaw_over_pitch": [
+   0.61,
+   [
+    0.39,
+    0.91
+   ]
+  ],
+  "k9_random_pct": [
+   -21.8,
+   [
+    -29.5,
+    -13.3
+   ]
+  ],
+  "k9_temporal_pct": [
+   -16.9,
+   [
+    -26.5,
+    -6.2
+   ]
+  ],
+  "random_minus_temporal_pct": [
+   -4.9,
+   [
+    -11.1,
+    -0.1
+   ]
+  ],
+  "labelfree_pct": [
+   -2.1,
+   [
+    -13.6,
+    12.2
+   ]
+  ]
+ },
+ "bootstrap_all17_ci95": {
+  "sd_yaw": [
+   3.93,
+   [
+    2.57,
+    4.91
+   ]
+  ],
+  "sd_pitch": [
+   4.9,
+   [
+    3.48,
+    5.9
+   ]
+  ],
+  "ratio_yaw_over_pitch": [
+   0.8,
+   [
+    0.5,
+    1.22
+   ]
+  ],
+  "k9_random_pct": [
+   -14.1,
+   [
+    -25.4,
+    -5.5
+   ]
+  ],
+  "k9_temporal_pct": [
+   -9.3,
+   [
+    -21.4,
+    -0.3
+   ]
+  ]
+ },
+ "lag_scan": {
+  "range_s": [
+   -30,
+   30
+  ],
+  "step_s": 0.1,
+  "clean_sessions_best_tau_s": "0 or -0.1 for all 15",
+  "s001": {
+   "r_at_0": [
+    -0.26,
+    0.16
+   ],
+   "best_tau": -24.4,
+   "r_best": [
+    0.08,
+    0.33
+   ],
+   "quarter_best_tau": [
+    -7.9,
+    -26.4,
+    -18.5,
+    25.9
+   ]
+  },
+  "s003": {
+   "r_at_0": [
+    -0.26,
+    0.17
+   ],
+   "best_tau": 28.9,
+   "r_best": [
+    0.13,
+    0.34
+   ],
+   "quarter_best_tau": [
+    -12.2,
+    -29.4,
+    18.8,
+    -24.7
+   ]
+  },
+  "conclusion": "not a constant desync; axis swap also fails"
+ }
 }
